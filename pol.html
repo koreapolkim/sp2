@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="color-scheme" content="light">
+<title>폴케어</title>
+
+<style>
+  :root{ --bg1:#f2f8ff; --bg2:#ffffff; }
+  html,body{height:100%;margin:0;}
+  body{
+    min-height:100svh;
+    display:grid;
+    place-items:center;
+    background: radial-gradient(circle at 50% 45%, var(--bg1), var(--bg2) 60%);
+    overflow:hidden;
+  }
+
+  .wrap{
+    width:min(280px, 60vmin);
+    aspect-ratio:1/1;
+    display:grid;
+    place-items:center;
+  }
+
+  .stack{
+    position:relative;
+    width:100%;
+    height:100%;
+    transform-origin:50% 50%;
+    transform: scale(.82);
+  }
+
+  .layer{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    object-fit:contain;
+    user-select:none;
+    -webkit-user-drag:none;
+    pointer-events:none;
+  }
+
+  .revealLayer{ opacity:0; }
+  .seq .revealLayer{
+    animation: revealOn .01s linear 1.00s forwards;
+  }
+  @keyframes revealOn { to{ opacity:1; } }
+
+  #revealStroke{
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  .seq #revealStroke{
+    animation: drawCheck .55s cubic-bezier(.2,.8,.2,1) 1.00s forwards;
+  }
+  @keyframes drawCheck{ to{ stroke-dashoffset: 0; } }
+
+  .finalCheck{ opacity:0; }
+  .seq .finalCheck{
+    animation: finalIn .10s ease-out 1.55s forwards;
+  }
+  @keyframes finalIn { to{opacity:1;} }
+
+  .seq .stack{
+    animation: popSettle .38s cubic-bezier(.2, 1.2, .2, 1) 1.55s forwards;
+  }
+  @keyframes popSettle{
+    0%{ transform: scale(.82); }
+    55%{ transform: scale(.86); }
+    100%{ transform: scale(.82); }
+  }
+
+  .shine{
+    opacity:0;
+    background: linear-gradient(45deg,
+      rgba(255,255,255,0) 0%,
+      rgba(255,255,255,.85) 50%,
+      rgba(255,255,255,0) 100%);
+    transform: translateX(-140%);
+    mix-blend-mode: screen;
+
+    -webkit-mask-image: url("https://koreapolkim.github.io/sf/ray.png");
+    -webkit-mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    -webkit-mask-size: contain;
+
+    mask-image: url("https://koreapolkim.github.io/sf/ray.png");
+    mask-repeat: no-repeat;
+    mask-position: center;
+    mask-size: contain;
+  }
+  .seq .shine{
+    animation: shineSweep .65s ease-out 1.78s forwards;
+  }
+  @keyframes shineSweep{
+    0%{ opacity:0; transform: translateX(-140%); }
+    12%{ opacity:.9; }
+    100%{ opacity:0; transform: translateX(140%); }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .seq #revealStroke{ animation:none; stroke-dashoffset:0; }
+    .seq .finalCheck{ animation:none; opacity:1; }
+    .seq .stack{ animation:none; }
+    .seq .shine{ animation:none; opacity:0; }
+  }
+</style>
+</head>
+
+<body>
+  <div class="wrap seq" aria-label="PolCare 로딩">
+    <div class="stack">
+      <img class="layer" src="https://koreapolkim.github.io/sf/shield.png" alt="" />
+
+      <svg class="layer revealLayer" viewBox="0 0 512 512" aria-hidden="true">
+        <defs>
+          <mask id="revealCheck">
+            <rect width="512" height="512" fill="black"/>
+            <g transform="translate(0 0)">
+              <path id="revealStroke"
+                pathLength="1"
+                d="M176 253 L236 310 L340 200"
+                fill="none"
+                stroke="white"
+                stroke-width="60"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </g>
+          </mask>
+        </defs>
+
+        <image href="https://koreapolkim.github.io/sf/check.png"
+               xlink:href="https://koreapolkim.github.io/sf/check.png"
+               x="0" y="0" width="512" height="512"
+               mask="url(#revealCheck)"/>
+      </svg>
+
+      <img class="layer finalCheck" src="https://koreapolkim.github.io/sf/check.png" alt="" />
+      <div class="layer shine"></div>
+    </div>
+  </div>
+
+  <!-- 소리 -->
+  <audio id="lockSound"
+         src="https://koreapolkim.github.io/p-m/ch.mp3"
+         preload="auto"></audio>
+
+<script>
+  // 소리 재생 시간
+  let played = false;
+  const lockMomentMs = 1550;
+  const audioEl = document.getElementById("lockSound");
+
+  function playOnce(){
+    if(played) return;
+    played = true;
+    if(audioEl){
+      try{
+        audioEl.currentTime = 0;
+        audioEl.play().catch(() => {
+          // 자동재생 막혀도 그냥 무시
+        });
+      }catch(e){}
+    }
+  }
+
+  // 지정된 시간 뒤에 한 번 재생 시도
+  setTimeout(playOnce, lockMomentMs);
+
+  // iOS 등에서 사용자 제스처 후 재생 허용되는 경우 대비
+  const start = performance.now();
+  function onFirstGesture(){
+    if(performance.now() - start >= lockMomentMs && !played){
+      playOnce();
+    }
+    window.removeEventListener("pointerdown", onFirstGesture);
+    window.removeEventListener("touchstart", onFirstGesture);
+  }
+  window.addEventListener("pointerdown", onFirstGesture);
+  window.addEventListener("touchstart", onFirstGesture);
+
+  // 다른 페이지로 이동
+  setTimeout(() => {
+    location.href = "31.html";   // 이동할 파일명/경로로 바꾸기
+  }, 3000);
+</script>
+</body>
+</html>
